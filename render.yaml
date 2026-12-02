@@ -1,0 +1,47 @@
+# Render Blueprint for the Kodeara CRM API.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# The Node project lives in the `backend/` directory of this repository, so the
+# service pins `rootDir: backend`. Create a new "Blueprint" instance from this
+# repo and Render will provision the web service below.
+services:
+  - type: web
+    name: kodeara-crm-api
+    runtime: node
+    plan: free # free instances sleep after ~15 min idle; upgrade for always-on
+    region: singapore
+    rootDir: backend
+    healthCheckPath: /health
+    # --include=dev guarantees TypeScript/vitest tooling is present for the build
+    # even though NODE_ENV=production (npm would otherwise omit devDependencies).
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      # --- Pinned runtime ---
+      - key: NODE_VERSION
+        value: 20.18.1
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Tests run against MongoDB Atlas, so never download the ~600MB MongoDB
+      # binary during `npm ci` (mongodb-memory-server postinstall is skipped).
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+
+      # --- Secrets (set these in the Render dashboard; never committed) ---
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+      # --- Non-secret defaults ---
+      - key: DB_NAME
+        value: kodeara_crm
